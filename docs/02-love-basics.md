@@ -73,7 +73,17 @@ end
 - 먼저 그린 것이 아래에 깔리고, 나중에 그린 것이 위에 덮입니다. 우리 코드도 격자, 돌, 잔상, 상자 순서로 그립니다.
 - **색은 0~1 사이 값**입니다. 0~255가 아닙니다. `setColor(r, g, b, a)`에서 `a`는 투명도입니다(0 = 투명, 1 = 불투명).
 - `setColor`는 바꿀 때까지 계속 유지됩니다. 그래서 그릴 때마다 색을 먼저 정합니다.
-- **기본 글꼴은 한글을 지원하지 않습니다.** 한글을 띄우려면 한글 `.ttf` 파일을 넣고 `love.graphics.newFont`로 불러와야 합니다.
+- **기본 글꼴은 한글을 지원하지 않습니다.** 그냥 한글을 쓰면 네모(□)로 깨집니다. 그래서 이 프로젝트는 한글 픽셀 글꼴 **갈무리(Galmuri11)**를 `assets/fonts/`에 넣고 `src/core/fonts.lua`에서 불러옵니다.
+
+```lua
+local font = love.graphics.newFont("assets/fonts/Galmuri11.ttf", 24)
+font:setFilter("nearest", "nearest")   -- 픽셀 글꼴은 보간 없이
+love.graphics.setFont(font)
+```
+
+- **픽셀 글꼴은 12의 배수 크기(12, 24, 36)에서만 선명합니다.** 직접 찍어 보니 13, 16, 18px에서는 글자가 뭉개졌습니다.
+- 글꼴은 만드는 데 시간이 걸리니 `draw` 안에서 매번 `newFont`하지 말고, 한 번 만들어 재사용합니다(`Fonts.get`이 그렇게 합니다).
+- 갈무리는 SIL 오픈 폰트 라이선스(OFL)라 게임에 넣어 판매해도 됩니다. 단, 라이선스 파일(`assets/fonts/Galmuri-OFL.txt`)을 함께 배포해야 합니다.
 
 ## 입력: key와 scancode
 
