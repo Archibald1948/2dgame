@@ -4,6 +4,7 @@
 
 local SYMBOLS = require("src.data.symbols")
 local Shapes = require("src.ui.shapes")
+local Fonts = require("src.core.fonts")
 
 local Slot = {}
 Slot.__index = Slot
@@ -175,16 +176,19 @@ function Slot:draw()
     love.graphics.setLineWidth(1)
   end
 
-  -- 안내 문구
-  love.graphics.setColor(1, 1, 1)
-  -- label: 바깥(전투 화면)에서 정해 주는 안내 문구. 예: "SPACE: spin  -20G"
-  local msg = self.label or "SPACE: spin"
+  -- 안내 문구 (슬롯 아래 가운데)
+  -- label: 바깥(전투 화면)에서 정해 주는 안내 문구. 예: "SPACE로 돌리기 (-10G)"
+  local msg = self.label or "SPACE로 돌리기"
+  love.graphics.setColor(1, 1, 1, 0.85)
   if self:isSpinning() then
-    msg = "spinning..."
+    msg = "돌리는 중..."
   elseif #self.wins > 0 then
-    msg = #self.wins .. " LINE WIN!"
+    msg = #self.wins .. "줄 당첨!"
+    love.graphics.setColor(1, 0.95, 0.5)
   end
-  love.graphics.print(msg, self.x, self.y + h + 20)
+  local font = Fonts.get(12)
+  love.graphics.setFont(font)
+  love.graphics.print(msg, self.x + (w - font:getWidth(msg)) / 2, self.y + h + 16)
 end
 
 return Slot
