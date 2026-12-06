@@ -1,5 +1,5 @@
 -- 3x3 슬롯머신: 릴 3개가 위에서 아래로 돌다가 왼쪽부터 차례로 멈춘다.
--- 가로 3줄 + 대각선 2줄 중 같은 심볼 3개가 이어지면 당첨.
+-- 가로 3줄 + 세로 3줄 + 대각선 2줄 중 같은 심볼 3개가 이어지면 당첨(빙고처럼).
 -- 당첨된 줄마다 onWin(심볼, 줄 가운데 x, y)을 불러 준다.
 
 local SYMBOLS = require("src.data.symbols")
@@ -18,6 +18,9 @@ local LINES = {
   { { 1, 0 }, { 2, 0 }, { 3, 0 } },
   { { 1, 1 }, { 2, 1 }, { 3, 1 } },
   { { 1, 2 }, { 2, 2 }, { 3, 2 } },
+  { { 1, 0 }, { 1, 1 }, { 1, 2 } },
+  { { 2, 0 }, { 2, 1 }, { 2, 2 } },
+  { { 3, 0 }, { 3, 1 }, { 3, 2 } },
   { { 1, 0 }, { 2, 1 }, { 3, 2 } },
   { { 1, 2 }, { 2, 1 }, { 3, 0 } },
 }
@@ -53,12 +56,24 @@ function Slot:isSpinning()
   return false
 end
 
+-- 화면에 안 보이는 부분의 심볼을 새로 섞는다.
+-- 띠가 고정이면 같은 심볼이 연달아 있는 자리에서 세로줄이 계속 당첨되므로, 돌릴 때마다 섞는다.
+local function reshuffle(r)
+  local base = math.floor(r.offset)
+  local visible = {}
+  for k = -1, 3 do visible[(base - k) % STRIP_LEN + 1] = true end
+  for i = 1, STRIP_LEN do
+    if not visible[i] then r.strip[i] = love.math.random(#SYMBOLS) end
+  end
+end
+
 function Slot:spin()
   if self:isSpinning() then return end
   self.wins = {}
   for i, r in ipairs(self.reels) do
+    reshuffle(r)
     r.state = "spinning"
-    r.timer = 0.6 + i * 0.35   -- 왼쪽 릴부터 차례로 멈추도록 시간 차
+    r.timer = 0.35 + i * 0.25  -- 왼쪽 릴부터 차례로 멈추도록 시간 차
   end
 end
 
@@ -162,7 +177,8 @@ function Slot:draw()
 
   -- 안내 문구
   love.graphics.setColor(1, 1, 1)
-  local msg = "SPACE: spin"
+  -- label: 바깥(전투 화면)에서 정해 주는 안내 문구. 예: "SPACE: spin  -20G"
+  local msg = self.label or "SPACE: spin"
   if self:isSpinning() then
     msg = "spinning..."
   elseif #self.wins > 0 then
