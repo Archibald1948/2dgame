@@ -13,6 +13,7 @@ local Enemy = require("src.entities.enemy")
 local Projectile = require("src.entities.projectile")
 local Slot = require("src.ui.slot")
 local Hud = require("src.ui.hud")
+local Panel = require("src.ui.panel")
 local Effects = require("src.systems.effects")
 local Waves = require("src.systems.waves")
 
@@ -49,7 +50,7 @@ end
 -- 슬롯 당첨 줄마다 불린다
 local function summon(symbol, x, y)
   if #soldiers >= B.maxSoldiers then
-    fx:text(x, y, "FULL")
+    fx:text(x, y, "병사 가득")
     return
   end
   table.insert(soldiers, Soldier.new(symbol, x, y))
@@ -82,7 +83,7 @@ function Battle.load()
   field = Field.new(AREA_W, h)
   base = Base.new(AREA_W, h, B.lives)
   commander = Commander.new(AREA_W / 2 - 20, h * 0.55)
-  slot = Slot.new(AREA_W + 72, 200, summon)
+  slot = Slot.new(AREA_W + 72, 204, summon)
 
   waves = Waves.new({
     spawn = function(kind)
@@ -93,7 +94,7 @@ function Battle.load()
     clear = function(n)
       local bonus = B.waveBonusBase + B.waveBonusPerWave * n
       gold = gold + bonus
-      showBanner(string.format("WAVE %d CLEAR  +%dG", n, bonus))
+      showBanner(string.format("웨이브 %d 클리어!  +%dG", n, bonus))
     end,
   })
 
@@ -114,8 +115,8 @@ function Battle.update(dt)
 
   commander:update(dt, AREA_W, base.y)
   slot:update(dt)
-  slot.label = (gold >= B.spinCost) and string.format("SPACE: spin  -%dG", B.spinCost)
-    or string.format("Need %dG to spin", B.spinCost)
+  slot.label = (gold >= B.spinCost) and string.format("SPACE로 돌리기 (-%dG)", B.spinCost)
+    or string.format("골드가 부족해요 (%dG 필요)", B.spinCost)
   waves:update(dt)
   base:update(dt)
 
@@ -155,6 +156,8 @@ end
 
 function Battle.draw()
   local h = love.graphics.getHeight()
+  local panelW = love.graphics.getWidth() - AREA_W
+  Panel.drawBackground(AREA_W, panelW, h)   -- 병사보다 먼저: 슬롯에서 튀어나온 병사가 가려지지 않게
   field:draw()
   base:draw()
   commander:draw()
@@ -168,10 +171,8 @@ function Battle.draw()
 
   for _, p in ipairs(projectiles) do p:draw() end
   fx:draw()
+  Panel.drawContent(AREA_W, panelW, B.spinCost)
   slot:draw()
-
-  love.graphics.setColor(1, 1, 1, 0.5)
-  love.graphics.print("WASD / Arrows: move\nSPACE: spin\nESC: quit", AREA_W + 72, h - 70)
 
   Hud.draw({
     gold = gold, lives = base.lives, maxLives = base.maxLives,
